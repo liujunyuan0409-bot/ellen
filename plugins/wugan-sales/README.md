@@ -6,8 +6,21 @@
 
 ## 安装
 
+### 用 ChatGPT（Mac 版，不用懂技术）
+
+先装好 Google Chrome，再把下面这段话整段发给 ChatGPT，弹出确认时点「允许」：
+
+> 帮我安装五感销售表。请先读取这份说明，严格按里面的步骤替我装好：
+> https://raw.githubusercontent.com/liujunyuan0409-bot/ellen/main/plugins/wugan-sales/AGENTS.md
+> 网页打不开就在终端用 curl 读取。不要用 git clone，也不用修 Command Line Tools。命令需要联网和在沙箱外运行，请直接向我申请。
+
+装好后按 Command+Q 退出 ChatGPT 再打开，新建对话说「帮我出上个月的五感销售表」。年度 Excel 要先向 Ellen 拿最新的一份。
+
+### 用 Claude Code
+
 ```
-/plugin install wugan-sales --marketplace liujunyuan0409-bot/ellen
+/plugin marketplace add liujunyuan0409-bot/ellen
+/plugin install wugan-sales@ellen
 ```
 
 ## 口径
@@ -33,6 +46,8 @@
 
 ```
 .claude-plugin/plugin.json
+AGENTS.md                    给 AI 助手的安装说明
+install.sh                   Mac 一键安装（自带 Python / Node）
 skills/wugan-sales-monthly/
   ├─ SKILL.md                 流程与常见坑
   ├─ rules.yaml               清洗口径（唯一来源）
@@ -43,7 +58,7 @@ skills/wugan-sales-monthly/
 
 依赖：支持页面脚本执行的 Playwright MCP；Python `openpyxl`、`pyyaml`。登录由使用者在浏览器里手动完成，skill 不保存账号密码或 token。只读 DOM 浏览器工具不能代替接口取数。
 
-当前版本 **0.2.0**，变更见 [CHANGELOG.md](CHANGELOG.md)。默认年度文件目录为 `~/Desktop/Ellen/五感专题分析`，可在技能的 `config.json` 配置或用 `--dir` / `--workbook` 覆盖。目录/文件缺失会停止，新建年度文件须确认后加 `--create`。
+当前版本 **0.3.0**，变更见 [CHANGELOG.md](CHANGELOG.md)。默认年度文件目录为 `~/Desktop/Ellen/五感专题分析`，可在技能的 `config.json` 配置或用 `--dir` / `--workbook` 覆盖。目录/文件缺失会停止，新建年度文件须确认后加 `--create`。
 
 运行前先用 Playwright 执行 `scripts/browser_probe.js` 并保存结果，再运行 `scripts/preflight.py --month YYYY-MM --browser-check <probe.json>`（路径相对技能目录）。完整操作和异常确认流程见 `skills/wugan-sales-monthly/SKILL.md`。
 

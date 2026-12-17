@@ -20,7 +20,8 @@ description: Use when the user asks for 五感咖啡 / 五感 monthly sales stat
 
 取数条件 = 销售汇总页默认：**支付时间**（`time_type=2`）、整月、全时段、不拆套餐、不合并同名。
 
-## 运行前检查（v0.2.0）
+## 运行前检查
+- **存在 `~/.wugan-sales/runtime` 时（用 install.sh 装的电脑）**：下文的 `python` 一律用 `~/.wugan-sales/runtime/python/bin/python3`；浏览器用名为 `wugan-browser` 的 MCP；`.playwright-mcp/` 下的文件改存 `~/.wugan-sales/data/`，`filename` 写完整绝对路径。不要用系统 `python3`，也不用另装依赖。
 - 使用提供可执行页面脚本的 Playwright MCP `browser_evaluate`，先确认工具已加载；只读 DOM evaluate 不能代替。若缺失，先配置并重新加载工具，不要读取浏览器资料或导出 token 绕过。
 - 在目标后台执行 `scripts/browser_probe.js`，用 `filename` 保存 `.playwright-mcp/wugan_browser_probe.json`。它只返回能力、站点和登录布尔值，不返回凭证。工具拒绝执行即视为能力不支持。
 - 用运行报表的同一个 Python 执行：

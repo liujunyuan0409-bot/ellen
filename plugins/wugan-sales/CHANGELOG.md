@@ -1,5 +1,12 @@
 # wugan-sales 版本记录
 
+## 0.3.0 — 2026-12-17
+
+- 新增 `install.sh`：Mac 一键安装，自带独立的 Python、Node 和浏览器工具，不依赖 git、Homebrew、Command Line Tools，不需要管理员密码；官方源慢时自动换国内镜像，下载的运行环境校验 SHA256。
+- 新增 `AGENTS.md`：给 ChatGPT / Codex 的安装步骤；README 提供可直接转发的安装话术。
+- 重复安装保留已设的 Excel 文件夹和本机改过的 `rules.yaml`。
+- 取数与清洗口径不变。
+
 ## 0.2.0 — 2026-11-03
 
 - 新增运行前检查：Playwright 页面执行、登录状态、Python 依赖、年度文件可读性。
