@@ -1,6 +1,6 @@
 ---
 name: wugan-sales-monthly
-description: Use when the user asks for 五感咖啡 / 五感 monthly sales statistics (五感销售数据统计, 月度销售表, 商品销量/销售额占比), or mentions the 戴维盈动商家管理后台 (zhyx.eingdong.com) 销售汇总 export for a given month.
+description: Use when the user asks for 五感咖啡 / 五感 monthly sales statistics (五感销售数据统计, 月度销售表, 商品销量/销售额占比), or wants a given month's sales pulled from the 戴维盈动商家管理后台 (zhyx.eingdong.com). Fetches the data itself with a page script; never asks the user to export files.
 ---
 
 # 五感月度销售表
@@ -9,6 +9,14 @@ description: Use when the user asks for 五感咖啡 / 五感 monthly sales stat
 从戴维盈动商家后台按月取四份数据——「销售汇总」商品级明细、「营业报表」逐日经营数据、「余额统计」余额流水、当月 ≥1 万的已支付订单——按 `rules.yaml` 清洗成 **分类 → 商品 → 规格** 三层表，写进**当年的年度文件** `~/Desktop/Ellen/五感专题分析/YYYY年五感销售数据统计.xlsx`（一年一个文件，不存在就停止；用户确认后才用 `--create` 新建；用户把五感相关文件都收在这个文件夹，备份在其下 `_backup/`）。
 同文件夹里的其他「五感销售数据统计」文件（如 2025 年手工版）只读不写，但新品识别会参考。
 **口径只认 `rules.yaml`**；脚本对不平、遇到没登记的规格选项会直接停下，不要绕过。
+
+## 必须遵守（先读）
+1. **只用 Playwright MCP 的 `browser_evaluate` 取数**；用 install.sh 装的电脑上，它叫 `wugan-browser`。不要换成 ChatGPT / Codex 自带的浏览器、Chrome 控制、电脑操控或只读 DOM 工具，也不要请用户在那些窗口里登录。
+2. **先确认工具在，再请用户登录**。找不到 `wugan-browser`：请用户按 Command+Q 完全退出 ChatGPT，重开后新建对话再试；仍没有，就按 [安装说明](https://raw.githubusercontent.com/liujunyuan0409-bot/ellen/main/plugins/wugan-sales/AGENTS.md) 第 1 步重装并再次重启。不要改用别的办法。
+3. **不要让用户手动导出报表**。`build_report.py` 只认 `fetch_month.js` 的结果，后台导出的 Excel 不能用，导齐了也出不了表。
+4. **登录状态只在页面内使用**。`fetch_month.js` 在用户自己登录的后台页面里运行，读该页面的登录 cookie，只发给同一个后台查询统计数据，不返回、不显示、不保存。这是本技能的正常取数方式，与禁止的「导出 token」不同。如需用户同意，就用一句话说明并询问，不要改成让用户导出。
+5. **跑不起来就停下**：工具缺失、拒绝执行或报错时，把工具名和报错原文告诉用户，请用户转给 Ellen。不要只说「无法读取」，也不要自己另想办法。
+6. **先试跑，用户同意后才写入**。年度文件不删除、不新建、不自己挑，由运行前检查确定用哪一份。
 
 ## 已验证的口径（2025-08 ~ 12 与手工表逐行对平）
 | 表列 | 接口字段 | 说明 |
@@ -22,13 +30,14 @@ description: Use when the user asks for 五感咖啡 / 五感 monthly sales stat
 
 ## 运行前检查
 - **存在 `~/.wugan-sales/runtime` 时（用 install.sh 装的电脑）**：下文的 `python` 一律用 `~/.wugan-sales/runtime/python/bin/python3`；浏览器用名为 `wugan-browser` 的 MCP；`.playwright-mcp/` 下的文件改存 `~/.wugan-sales/data/`，`filename` 写完整绝对路径。不要用系统 `python3`，也不用另装依赖。
-- 使用提供可执行页面脚本的 Playwright MCP `browser_evaluate`，先确认工具已加载；只读 DOM evaluate 不能代替。若缺失，先配置并重新加载工具，不要读取浏览器资料或导出 token 绕过。
+- 使用提供可执行页面脚本的 Playwright MCP `browser_evaluate`，先确认工具已加载；只读 DOM evaluate 不能代替。若缺失，按「必须遵守」第 2 条处理，不要读取浏览器资料或导出 token 绕过。
 - 在目标后台执行 `scripts/browser_probe.js`，用 `filename` 保存 `.playwright-mcp/wugan_browser_probe.json`。它只返回能力、站点和登录布尔值，不返回凭证。工具拒绝执行即视为能力不支持。
 - 用运行报表的同一个 Python 执行：
   ```bash
   python -I scripts/preflight.py --month YYYY-MM --browser-check <probe.json>
   ```
-  检查 Python 依赖、后台登录、年度文件是否可读。默认位置读取 `config.json`，可用 `--dir` / `--workbook` 覆盖；检查和写入必须使用同一路径。目录不存在不自动创建；新年度文件须用户确认后，在检查及写入命令中添加 `--create`。
+  检查 Python 依赖、后台登录、年度文件是否可读。默认位置读取 `config.json`，可用 `--dir` / `--workbook` 覆盖；检查和写入必须使用同一路径。
+  没指定路径时，会在桌面、文稿、下载里查找同名年度文件：内容全部相同就用外层那份，并记入 `config.json`；内容不同则报 `WORKBOOK_DUPLICATES`，**停下把路径和修改时间给用户选**，选定后加 `--use-dir <文件夹>` 重跑一次。选定后以后都用它，不再询问；其余副本不要删。目录不存在不自动创建；新年度文件须用户确认后，在检查及写入命令中添加 `--create`。
 - 依赖为 `openpyxl`、`pyyaml`。优先使用项目虚拟环境；缺失时在该环境运行 `python -m pip install openpyxl pyyaml`，不要假定系统 Python 已安装。
 
 ## 流程
@@ -46,7 +55,7 @@ description: Use when the user asks for 五感咖啡 / 五感 monthly sales stat
      对扣除，要一起查同一账户前后的充值（余额统计 → 余额流水）：如果是「充值 → 几天后被商家等额扣回」，按成对记录整组剔除。
      确认结果写进 `rules.yaml` 的 `anomaly.excluded_orders`、`excluded_balance_pairs` 或 `kept`，只记时间和金额（仓库是公开的，不写用户信息）。
    - 摘要里的「新商品 / 新分类」：问用户要不要改名或改分类（写进 `product_rename` / `reclassify`）。新品 = 同目录所有年度文件里**此前月份**没出现过；补历史月份时按月份从早到晚依次写入，否则新品会被多报。
-5. **写入**：去掉 `--dry-run` 再跑一次。先在同目录写临时文件并回读，核对工作表、经营数据、明细与错误单元格；验证通过后备份到 `_backup/`，用原子替换发布。源文件处理中有变化会停止，失败不覆盖原文件。同步记录版本、规则/raw/输入输出文件 SHA256、备份和资金对数到 `_backup/*.audit.json`（prepared 表示待确认，committed 表示已发布）；不记录凭证。新增三个 sheet：当月主表、`-1元计价`、`-异常与调整`，并按月份自动排好顺序；同时更新「月度经营数据」（订单数、新老客单、储值、订单实收，都已剔除异常）；第一页「年度汇总」（经营指标：订单数/日均单/客单价/件单价、老客单占比、储值充值/余额消费/月末余额、订单实收/现金流入；以及分类 × 月份的销售额/销量）每次写入都会从各月主表重建。只想重建汇总用 `--summary-only <年度文件>`。sheet 已存在时退出码 4，只有用户确认后才加 `--replace`。
+5. **写入**：把试跑摘要给用户看，请用户关掉 Excel 里打开的这个文件，**用户明确同意后**，去掉 `--dry-run` 再跑一次。先在同目录写临时文件并回读，核对工作表、经营数据、明细与错误单元格；验证通过后备份到 `_backup/`，用原子替换发布。源文件处理中有变化会停止，失败不覆盖原文件。同步记录版本、规则/raw/输入输出文件 SHA256、备份和资金对数到 `_backup/*.audit.json`（prepared 表示待确认，committed 表示已发布）；不记录凭证。新增三个 sheet：当月主表、`-1元计价`、`-异常与调整`，并按月份自动排好顺序；同时更新「月度经营数据」（订单数、新老客单、储值、订单实收，都已剔除异常）；第一页「年度汇总」（经营指标：订单数/日均单/客单价/件单价、老客单占比、储值充值/余额消费/月末余额、订单实收/现金流入；以及分类 × 月份的销售额/销量）每次写入都会从各月主表重建。只想重建汇总用 `--summary-only <年度文件>`。sheet 已存在时退出码 4，只有用户确认后才加 `--replace`。
 6. **回复用户**：主表总额、1 元计价金额、和上月比较、异常与调整的要点。
 
 ## rules.yaml 各项

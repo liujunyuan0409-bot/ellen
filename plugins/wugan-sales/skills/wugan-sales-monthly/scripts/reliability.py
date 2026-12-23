@@ -10,7 +10,7 @@ import re
 import shutil
 import tempfile
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -31,6 +31,46 @@ def resolve_target(month, directory=None, workbook=None, allow_create=False):
     if path.suffix.lower() != ".xlsx":
         raise ValueError("WORKBOOK_TYPE: expected .xlsx")
     return path
+
+
+def save_report_dir(folder):
+    """Remember the chosen folder, so later months are not blocked by stale copies."""
+    path = SKILL_ROOT / "config.json"
+    config = json.loads(path.read_text(encoding="utf-8"))
+    config.update(report_dir=str(folder), report_dir_confirmed=True)
+    path.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def find_copies(name, extra=None, home=None):
+    """Same-named annual workbooks under the usual folders; backups are ignored."""
+    home = Path(home or Path.home())
+    found = []
+    for top in [Path(extra)] * bool(extra) + [home / d for d in ("Desktop", "Documents", "Downloads")]:
+        for folder, subdirs, files in os.walk(top):
+            depth = len(Path(folder).relative_to(top).parts)
+            subdirs[:] = [] if depth >= 4 else sorted(
+                d for d in subdirs if not d.startswith((".", "_backup")) and d != "node_modules")
+            path = (Path(folder) / name).resolve()
+            if name in files and path not in found:
+                found.append(path)
+    return found
+
+
+def locate_report_dir(month, home=None):
+    """Return (folder or None, copies). None with copies means the user must choose."""
+    config = json.loads((SKILL_ROOT / "config.json").read_text(encoding="utf-8"))
+    name = f"{month[:4]}年五感销售数据统计.xlsx"
+    current = (Path(config["report_dir"]).expanduser() / name).resolve()
+    copies = find_copies(name, current.parent, home)
+    if current.exists() and config.get("report_dir_confirmed"):
+        return current.parent, copies
+    if not copies:
+        return None, []
+    if len({digest(p) for p in copies}) > 1:
+        return None, copies
+    start = current if current in copies else min(copies, key=lambda p: len(p.parts))
+    outer = [p for p in copies if p.parent in start.parent.parents]
+    return min(outer + [start], key=lambda p: len(p.parts)).parent, copies
 
 
 def money(value):

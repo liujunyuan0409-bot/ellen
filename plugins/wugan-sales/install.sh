@@ -207,14 +207,15 @@ def books(d):
         return sorted(d.glob(pat))
     except OSError:
         return []
-def save(d):
+def save(d, confirmed=False):
     conf["report_dir"] = str(d)
+    conf["report_dir_confirmed"] = confirmed  # 用户明确指定的文件夹，以后有别的副本也不再询问
     cfg.write_text(json.dumps(conf, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 def done(d):
     print("✓ 年度 Excel：" + "、".join(str(b) for b in books(d)))
 if given:
     d = pathlib.Path(given).resolve()
-    save(d)
+    save(d, True)
     if books(d):
         done(d)
     else:
@@ -234,7 +235,7 @@ for root in ("Desktop", "Documents", "Downloads"):
 if len(found) == 1:
     d = found.pop(); save(d); done(d)
 elif found:
-    print("⚠ 有多个文件夹都放着年度 Excel，请用户选一个，再用 --report-dir 重新运行：")
+    print("⚠ 有多个文件夹都放着年度 Excel，不用现在处理，每月运行前检查会自动比较（一份都不要删）：")
     for d in sorted(found): print(f"    {d}")
 else:
     print("⚠ 没找到年度 Excel（YYYY年五感销售数据统计.xlsx）。请向 Ellen 要最新的文件，放好后用 --report-dir \"文件夹\" 重新运行")

@@ -111,7 +111,7 @@ async () => {
     report_days, ledger,
     ledger_summary: lg.statistics || null,
     big_orders,
-    fetch_meta: {version: '0.3.0', sales: {complete:true, rows:sales.rows.length, pages:sales.pages},
+    fetch_meta: {version: '0.3.1', sales: {complete:true, rows:sales.rows.length, pages:sales.pages},
       report: {complete:true, rows:report_days.length}, ledger: {complete:true, rows:ledger.length, pages:ledgerResult.pages},
       orders: {complete:true, rows:big_orders.length, scanned:orders.rows.length, pages:orders.pages}},
   };

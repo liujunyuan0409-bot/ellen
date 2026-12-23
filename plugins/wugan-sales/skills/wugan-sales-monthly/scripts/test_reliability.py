@@ -8,7 +8,8 @@ from unittest.mock import patch
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import openpyxl
-from reliability import atomic_save, digest, resolve_target, validate_raw, validate_funds
+import reliability
+from reliability import atomic_save, digest, locate_report_dir, resolve_target, save_report_dir, validate_raw, validate_funds
 from build_report import apply_anomalies, ops_row
 
 
@@ -80,6 +81,48 @@ class ValidationTests(unittest.TestCase):
             with self.assertRaises(ValueError): resolve_target("2026-10",t)
             self.assertEqual(resolve_target("2026-10",t,allow_create=True).parent,Path(t))
             with self.assertRaises(ValueError): resolve_target("2026-10",str(Path(t)/"missing"),allow_create=True)
+
+
+class LocateTests(unittest.TestCase):
+    NAME="2026年五感销售数据统计.xlsx"
+
+    def setUp(self):
+        t=tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup)
+        self.home=Path(t.name).resolve(); self.outer=self.home/"Desktop/五感专题分析"
+        self.inner=self.outer/"五感专题分析"; self.inner.mkdir(parents=True)
+        root=self.home/"skill"; root.mkdir()
+        (root/"config.json").write_text(json.dumps({"report_dir":str(self.home/"missing")}))
+        p=patch.object(reliability,"SKILL_ROOT",root); p.start(); self.addCleanup(p.stop)
+
+    def put(self,folder,data): (folder/self.NAME).write_bytes(data)
+    def locate(self): return locate_report_dir("2026-11",self.home)
+
+    def test_none_found(self):
+        self.assertEqual(self.locate(),(None,[]))
+
+    def test_single_file_found(self):
+        self.put(self.inner,b"a"); self.assertEqual(self.locate()[0],self.inner)
+
+    def test_identical_nested_uses_outer(self):
+        self.put(self.outer,b"a"); self.put(self.inner,b"a")
+        self.assertEqual(self.locate()[0],self.outer)
+        (reliability.SKILL_ROOT/"config.json").write_text(json.dumps({"report_dir":str(self.inner)}))
+        self.assertEqual(self.locate()[0],self.outer)
+
+    def test_different_requires_choice(self):
+        self.put(self.outer,b"a"); self.put(self.inner,b"b")
+        folder,copies=self.locate(); self.assertIsNone(folder); self.assertEqual(len(copies),2)
+
+    def test_choice_survives_later_changes(self):
+        self.put(self.outer,b"a"); self.put(self.inner,b"a"); save_report_dir(self.locate()[0])
+        self.put(self.outer,b"next month")
+        self.assertEqual(self.locate()[0],self.outer)
+
+    def test_backups_ignored_and_unrelated_copy_does_not_win(self):
+        (self.outer/"_backup").mkdir(); self.put(self.outer/"_backup",b"old"); self.put(self.inner,b"a")
+        other=self.home/"Downloads"; other.mkdir(); self.put(other,b"a")
+        (reliability.SKILL_ROOT/"config.json").write_text(json.dumps({"report_dir":str(self.inner)}))
+        folder,copies=self.locate(); self.assertEqual(folder,self.inner); self.assertEqual(len(copies),2)
 
 
 class AtomicTests(unittest.TestCase):
