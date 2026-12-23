@@ -10,7 +10,7 @@
 2. **不要 `git clone`，不要用系统自带的 `python3`，不要修 Command Line Tools。** 安装脚本自带独立的 Python 和 Node，这些都用不到；看到 `xcrun: error: invalid active developer path` 也不用处理。
 3. 安装要联网，并写入 `~/.wugan-sales` 和 `~/.codex`。沙箱默认不允许，**请直接申请在沙箱外运行**，告诉用户「会弹出一个确认，请点允许」。
 4. 输出里 `✓` 是通过；`⚠` 要转告用户；出现 `✗` 就停下，把那一行和下面的「怎么办」告诉用户，处理完再重新运行同一条命令（可以重复运行，已装好的会跳过）。不要自己另想安装办法。
-5. 不要索要、读取或保存商家后台的账号密码。登录由用户自己在浏览器里完成。取数脚本只在后台页面内使用登录状态，不会把凭证返回或保存。
+5. 不要索要、读取或保存商家后台的账号密码。登录由用户自己在浏览器里完成。取数脚本只操作页面（点菜单、选月份、点查询、翻页）并整理查询结果，不读取 cookie 或登录令牌。
 
 ## 二、安装
 
@@ -50,7 +50,7 @@ T=$(mktemp -d) && { curl -fsSL --connect-timeout 15 -o "$T/install.sh" https://r
 
 ## 四、更新与排查
 
-- **更新**：重新运行第 1 步。已设好的 Excel 文件夹和本机改过的 `rules.yaml` 会保留。
+- **更新**：重新运行第 1 步，再按 Command+Q 重启 ChatGPT。已设好的 Excel 文件夹和本机改过的 `rules.yaml` 会保留。
 - **找不到 `wugan-browser`**：先确认已用 Command+Q 重启过；还不行就重新运行第 1 步，看有没有 `✗`。
 - **浏览器打不开、提示资料目录正在使用**：关掉上次留下的那个 Chrome 窗口再试。
 - **卸载**（用户明确要求时才做）：删除 `~/.wugan-sales`、`~/.codex/skills/wugan-sales-monthly`，以及 `~/.codex/config.toml` 里 `[mcp_servers.wugan-browser]` 那一段。Excel 不要动。

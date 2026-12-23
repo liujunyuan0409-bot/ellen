@@ -10,7 +10,7 @@ import re
 import shutil
 import tempfile
 
-VERSION = "0.3.1"
+VERSION = "0.4.0"
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 
 

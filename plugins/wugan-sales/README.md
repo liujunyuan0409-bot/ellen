@@ -52,13 +52,13 @@ skills/wugan-sales-monthly/
   ├─ SKILL.md                 流程与常见坑
   ├─ rules.yaml               清洗口径（唯一来源）
   └─ scripts/
-     ├─ fetch_month.js        在已登录后台页面里取数（Playwright evaluate）
+     ├─ fetch_month.js        在已登录后台里操作页面取数（Playwright evaluate）
      └─ build_report.py       清洗 + 对数 + 写 Excel
 ```
 
-依赖：支持页面脚本执行的 Playwright MCP；Python `openpyxl`、`pyyaml`。登录由使用者在浏览器里手动完成，skill 不保存账号密码或 token。只读 DOM 浏览器工具不能代替接口取数。
+依赖：支持页面脚本执行的 Playwright MCP；Python `openpyxl`、`pyyaml`。登录由使用者在浏览器里手动完成，取数是在页面上点菜单、选月份、点查询，不读取登录令牌，也不保存账号密码。只读 DOM 浏览器工具无法操作页面，不能代替。
 
-当前版本 **0.3.1**，变更见 [CHANGELOG.md](CHANGELOG.md)。默认年度文件目录为 `~/Desktop/Ellen/五感专题分析`，可在技能的 `config.json` 配置或用 `--dir` / `--workbook` 覆盖。目录/文件缺失会停止，新建年度文件须确认后加 `--create`。
+当前版本 **0.4.0**，变更见 [CHANGELOG.md](CHANGELOG.md)。默认年度文件目录为 `~/Desktop/Ellen/五感专题分析`，可在技能的 `config.json` 配置或用 `--dir` / `--workbook` 覆盖。目录/文件缺失会停止，新建年度文件须确认后加 `--create`。
 
 运行前先用 Playwright 执行 `scripts/browser_probe.js` 并保存结果，再运行 `scripts/preflight.py --month YYYY-MM --browser-check <probe.json>`（路径相对技能目录）。完整操作和异常确认流程见 `skills/wugan-sales-monthly/SKILL.md`。
 

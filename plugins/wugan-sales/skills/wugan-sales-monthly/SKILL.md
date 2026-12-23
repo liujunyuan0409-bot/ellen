@@ -14,7 +14,7 @@ description: Use when the user asks for 五感咖啡 / 五感 monthly sales stat
 1. **只用 Playwright MCP 的 `browser_evaluate` 取数**；用 install.sh 装的电脑上，它叫 `wugan-browser`。不要换成 ChatGPT / Codex 自带的浏览器、Chrome 控制、电脑操控或只读 DOM 工具，也不要请用户在那些窗口里登录。
 2. **先确认工具在，再请用户登录**。找不到 `wugan-browser`：请用户按 Command+Q 完全退出 ChatGPT，重开后新建对话再试；仍没有，就按 [安装说明](https://raw.githubusercontent.com/liujunyuan0409-bot/ellen/main/plugins/wugan-sales/AGENTS.md) 第 1 步重装并再次重启。不要改用别的办法。
 3. **不要让用户手动导出报表**。`build_report.py` 只认 `fetch_month.js` 的结果，后台导出的 Excel 不能用，导齐了也出不了表。
-4. **登录状态只在页面内使用**。`fetch_month.js` 在用户自己登录的后台页面里运行，读该页面的登录 cookie，只发给同一个后台查询统计数据，不返回、不显示、不保存。这是本技能的正常取数方式，与禁止的「导出 token」不同。如需用户同意，就用一句话说明并询问，不要改成让用户导出。
+4. **取数只操作页面，不碰登录凭证**。`fetch_month.js` 在用户自己登录的后台里点菜单、选月份、点「查询」、翻页，再整理网页加载出来的查询结果；不读取 cookie、令牌或请求内容，不自己调用后台接口，也不修改后台数据。不要改写成读取令牌的做法。
 5. **跑不起来就停下**：工具缺失、拒绝执行或报错时，把工具名和报错原文告诉用户，请用户转给 Ellen。不要只说「无法读取」，也不要自己另想办法。
 6. **先试跑，用户同意后才写入**。年度文件不删除、不新建、不自己挑，由运行前检查确定用哪一份。
 
@@ -30,7 +30,7 @@ description: Use when the user asks for 五感咖啡 / 五感 monthly sales stat
 
 ## 运行前检查
 - **存在 `~/.wugan-sales/runtime` 时（用 install.sh 装的电脑）**：下文的 `python` 一律用 `~/.wugan-sales/runtime/python/bin/python3`；浏览器用名为 `wugan-browser` 的 MCP；`.playwright-mcp/` 下的文件改存 `~/.wugan-sales/data/`，`filename` 写完整绝对路径。不要用系统 `python3`，也不用另装依赖。
-- 使用提供可执行页面脚本的 Playwright MCP `browser_evaluate`，先确认工具已加载；只读 DOM evaluate 不能代替。若缺失，按「必须遵守」第 2 条处理，不要读取浏览器资料或导出 token 绕过。
+- 使用提供可执行页面脚本的 Playwright MCP `browser_evaluate`，先确认工具已加载；只读 DOM evaluate 不能代替。若缺失，按「必须遵守」第 2 条处理，不要读取浏览器资料、cookie 或令牌绕过。
 - 在目标后台执行 `scripts/browser_probe.js`，用 `filename` 保存 `.playwright-mcp/wugan_browser_probe.json`。它只返回能力、站点和登录布尔值，不返回凭证。工具拒绝执行即视为能力不支持。
 - 用运行报表的同一个 Python 执行：
   ```bash
@@ -43,7 +43,10 @@ description: Use when the user asks for 五感咖啡 / 五感 monthly sales stat
 ## 流程
 1. **确定月份**：默认上一个完整自然月；sheet 名 `YYYY年M月`。
 2. **登录**：Playwright `browser_navigate` 到 `https://zhyx.eingdong.com/console/#/login`。如果没有跳到 `#/index`，**停下请用户在浏览器里登录**（不要索要或保存账号密码）。
-3. **取数**：读 `scripts/fetch_month.js`，把所有 `__MONTH__` 替换成 `YYYY-MM`，整段作为 `browser_evaluate` 的 function，`filename` 存到 `.playwright-mcp/wugan_raw_YYYY-MM.json`（Playwright 只能写到它允许的目录）。四个接口检查 HTTP、业务状态和列表结构；销售、余额、订单自动有界分页，日报校验整月。结果带 `fetch_meta` 完整性记录。结果里有 `error` 就停止，不以空数据继续，按提示处理（`NOT_LOGGED_IN` → 回第 2 步）。返回内容只含统计字段，不含顾客昵称、手机号、用户 ID。
+3. **取数**：先 `browser_navigate` 到 `https://zhyx.eingdong.com/console/#/index` 并刷新一次页面（清掉别人改过的筛选条件）。读 `scripts/fetch_month.js`，把 `__MONTH__` 替换成 `YYYY-MM`，整段作为 `browser_evaluate` 的 function，`filename` 存到 `.playwright-mcp/wugan_raw_YYYY-MM.json`（Playwright 只能写到它允许的目录）。
+   - 脚本会自动依次打开「销售汇总 → 营业报表 → 余额统计 → 订单列表」，约需 1～2 分钟；请用户这期间不要点那个窗口，也不要最小化。
+   - 结果带 `fetch_meta` 完整性记录，只含统计字段，不含顾客昵称、手机号、用户 ID。
+   - 结果里有 `error` 就停止，不以空数据继续：`NOT_LOGGED_IN` → 回第 2 步；`FILTER_NOT_DEFAULT`、`DATE_NOT_APPLIED`、`PAGE_TIMEOUT` → 刷新页面重跑一次，仍失败就把原文告诉用户；`PAGE_CHANGED`、`MENU_MISSING` → 后台页面改版了，请用户转给 Ellen；其他错误照原文告诉用户。
 4. **试跑**：
    ```bash
    python -I scripts/build_report.py --raw <raw.json> --dry-run   # 文件按 raw 的年份自动定位；--dir 改目录
@@ -72,10 +75,10 @@ description: Use when the user asks for 五感咖啡 / 五感 monthly sales stat
 - **标价 0 的是赠品**，留在主表；成交 0 元的行（100% 优惠）会列在「异常与调整」里。
 - **后台页面顶部的「实际销售额」可能和明细加总差几十元**（退款归属不同），表格以明细为准，差额写在「异常与调整」。
 - 不要用透视表的「求和」算单价（2025-11 手工表就是这样错的），也不要换成销售额/销量。
-- 销售/余额分页以 total_count 对齐，订单无 total_count 时继续直到不足 100 条；最多 100 页，重复页、总数变化或达到上限直接失败。订单列表接口单次最多查 3 个月。接口忽略分页参数时不得只用第一页出表。
+- 销售汇总页一次显示全部商品，用页面顶部「商品销售总额」和明细合计核对，再和营业报表净额交叉核对；余额流水、订单列表按页面总条数翻完，重复页、总数变化、翻不完都直接失败。大额订单是翻完当月全部订单后在脚本里筛的。
 - **成对剔除充值要扣实付，不是到账**：2026-03-08 那 4 笔每笔到账 7,276，其中赠送 388、实付 6,888；按到账扣会把 3 月储值充值少算 1,552。新增成对记录时，用当天营业报表的 `topup_total` / `topup_gift` 反推 `paid`。
 - 订单实收（营业报表：订单额 − 退款）和商品销售额（销售汇总）个别月份差几十到一百多元（2026-01 差 148、2026-06 差 99），其余月份完全一致；推断是退款跨月归属不同，两者以各自口径展示即可。
-- 这个仓库是公开的：raw json 和工作簿**不要提交**，token 只在浏览器里用。
+- 这个仓库是公开的：raw json 和工作簿**不要提交**。
 
 ## 资金对数与回归
 - 以分核对余额统计：期初 + 增加 − 扣减 = 期末；余额流水分类加总必须与统计一致；购买商品 − 订单退款须与营业报表净余额支付一致。未知非零流水类型停止人工核实，不擅自归类。

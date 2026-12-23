@@ -50,8 +50,8 @@ def main():
             probe = json.loads(Path(args.browser_check).read_text())
             if isinstance(probe, str):
                 probe = json.loads(probe)
-            if not probe.get("page_evaluation") or not probe.get("fetch_available"):
-                problems.append("BROWSER_UNSUPPORTED: 需要可执行页面 fetch 的 Playwright MCP，不可用只读 DOM evaluate 代替")
+            if not probe.get("page_evaluation"):
+                problems.append("BROWSER_UNSUPPORTED: 需要能在页面里执行脚本的 Playwright MCP，不可用只读 DOM evaluate 代替")
             if not probe.get("logged_in"):
                 problems.append("NOT_LOGGED_IN: 请用户在 Playwright 浏览器登录")
             if probe.get("origin") != "https://zhyx.eingdong.com":

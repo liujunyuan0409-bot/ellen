@@ -153,7 +153,8 @@ import json, os, pathlib, re, shutil, sys, time, tomllib
 cfg, node, mcp, browser, base = sys.argv[1:]
 cfg = pathlib.Path(os.path.realpath(cfg))
 want = {"command": node, "args": [mcp, "--browser", browser, "--user-data-dir", base + "/browser-profile",
-                                  "--output-dir", base + "/data"]}
+                                  "--output-dir", base + "/data"],
+        "startup_timeout_sec": 60, "tool_timeout_sec": 300}  # 取数要翻页，默认 60 秒不够
 text = cfg.read_text(encoding="utf-8") if cfg.exists() else ""
 try:
     old = tomllib.loads(text)
@@ -165,7 +166,7 @@ if all(cur.get(k) == v for k, v in want.items()):
 text = re.sub(r'(?ms)^\[mcp_servers\.(?:"wugan-browser"|wugan-browser)\][ \t]*\n.*?(?=^\[|\Z)', "", text)
 q = lambda v: json.dumps(v, ensure_ascii=False)
 text = text.rstrip("\n") + ("\n\n" if text.strip() else "") + "[mcp_servers.wugan-browser]\n" \
-    + f"command = {q(want['command'])}\nargs = {q(want['args'])}\nstartup_timeout_sec = 60\n"
+    + f"command = {q(want['command'])}\nargs = {q(want['args'])}\nstartup_timeout_sec = 60\ntool_timeout_sec = 300\n"
 new = tomllib.loads(text)
 for d in (old, new):  # 除了我们这一段，其他配置必须原样不变
     d.setdefault("mcp_servers", {}).pop("wugan-browser", None)
