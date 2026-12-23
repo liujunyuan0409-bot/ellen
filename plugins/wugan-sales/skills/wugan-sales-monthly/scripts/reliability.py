@@ -10,7 +10,7 @@ import re
 import shutil
 import tempfile
 
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -128,7 +128,7 @@ def validate_funds(raw, rules):
     increases = deductions = refunds = purchases = 0
     for row in raw["ledger"]:
         amount, remark = abs(money(row["amount"])), str(row.get("remark", ""))
-        if remark in ("余额充值", "订单退款"):
+        if remark in ("余额充值", "订单退款") or remark.startswith("商家充值"):  # 商家充值=店员后台加余额
             increases += amount
             if remark == "订单退款":
                 refunds += amount

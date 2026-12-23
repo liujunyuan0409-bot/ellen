@@ -57,6 +57,14 @@ class ValidationTests(unittest.TestCase):
             d=fixture(); change(d)
             with self.assertRaises(ValueError): validate_funds(d,{})
 
+    def test_staff_topup_raises_balance_only(self):
+        d=fixture()
+        d["ledger"].append(dict(time="2026-10-02 01:00:00",amount=288,remark="商家充值"))
+        d["ledger_summary"].update(increase_amount=393,amount_after=383)
+        self.assertEqual(validate_funds(d,{})["ending"],383)
+        row=ops_row(d,apply_anomalies(d,{})[1],1,25)
+        self.assertEqual(row[7],100)
+
     def test_refund_not_in_cashier_not_double_deducted(self):
         d=fixture()
         d["ledger"].extend([dict(time="2026-10-02 01:00:00",amount=80000,remark="余额充值"),

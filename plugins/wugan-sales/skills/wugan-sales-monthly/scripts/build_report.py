@@ -778,7 +778,8 @@ def main():
         if one_lines and f"{sheet}-1元计价" not in saved.sheetnames:
             raise ValueError("OUTPUT_ONE_YUAN_MISSING")
         saved_ops = [r for r in saved[OPS_SHEET].values if r[0] == raw["month"]]
-        if len(saved_ops) != 1 or list(saved_ops[0]) != ops:
+        # 空备注写进 Excel 后读回来是 None
+        if len(saved_ops) != 1 or [v or None if isinstance(v, str) else v for v in saved_ops[0]] != [v or None if isinstance(v, str) else v for v in ops]:
             raise ValueError("OUTPUT_OPS_MISMATCH")
         for title, expected in ((sheet, main_lines), (f"{sheet}-1元计价", one_lines)):
             if expected:
